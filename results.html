@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>After Dark Awards · Results</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap">
+<style>
+:root{--c:#0AEBFF;--ink:#04050B;--text:#F3F6FA;--muted:#A9B4C8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#0B1A30,var(--ink) 60%) fixed;color:var(--text);font-family:Hind,system-ui,sans-serif;padding:28px 18px 60px}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:34px;margin:6px 0 4px}
+.eb{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--c);font-weight:600}
+.muted{color:var(--muted)}
+form{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+input,select,button{font:inherit;font-size:16px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:var(--text);padding:12px 14px}
+button{background:var(--c);color:#02121A;border:0;font-weight:700;cursor:pointer}
+label.t{display:flex;align-items:center;gap:8px;font-size:15px}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 24px}
+.kpi{flex:1;min-width:150px;border:1.5px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font-size:30px;color:var(--c)}
+.card{border:1.5px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;margin:0 0 16px;background:rgba(255,255,255,.03)}
+.card h2{font-size:21px;margin:0 0 2px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08)}
+th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+tr.win td{color:var(--c);font-weight:700}
+.err{color:#FF8A9A;margin-top:8px}
+.banner{background:#FFD08A;color:#1A1200;border-radius:12px;padding:10px 14px;font-weight:700;margin-bottom:16px}
+</style>
+</head>
+<body><div class="wrap">
+<div class="eb">The After Dark Awards · 2026</div>
+<h1>Results</h1>
+<div class="muted">Rankings only. No voter names are stored. Points: top pick 3, second 2, third 1. Ties go to the person with more top picks.</div>
+<form id="f">
+<select id="co"><option value="sciart">Sciart Finance</option><option value="cashvance">Cashvance</option></select>
+<input id="key" type="password" placeholder="Results password" autocomplete="current-password" required>
+<label class="t"><input id="test" type="checkbox"> Test votes</label>
+<button>Show results</button>
+</form>
+<div id="out"></div>
+<details class="card" style="margin-top:30px"><summary style="cursor:pointer;font-weight:600">Let someone back in</summary>
+<p class="muted" style="font-size:15px">For genuine cases only, such as a phone dying mid-vote. Enter their code (the part of their link after #). They can then reopen the link once and finish the awards they hadn't done. Awards they already finished stay counted and aren't repeated.</p>
+<form id="rf"><input id="rcode" placeholder="Their code, e.g. k7f2q9x3ab" required><button>Let them back in</button></form><div id="rout"></div>
+</details>
+</div>
+<script>
+var API = "https://afterdark-votes.fatimah-374.workers.dev", TITLES = {"sciart": {"style_him": "The Style Icon (Him)", "style_her": "The Style Icon (Her)", "people_mover": "The People Mover", "rising_star": "Rising Star", "game_changer": "The Game Changer", "extra_mile": "The Extra Mile Award", "glue": "The Glue Award", "customers_fav": "The Customer’s Favourite Award"}, "cashvance": {"style_him": "The Style Icon (Him)", "style_her": "The Style Icon (Her)", "people_mover": "The People Mover", "extra_mile": "The Extra Mile Award", "glue": "The Glue Award"}};
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+async function call(p, b){ try { var r = await fetch(API + p, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}); return await r.json(); } catch(e){ return {error:'network'}; } }
+document.getElementById('f').onsubmit = async function(e){
+  e.preventDefault(); var o = document.getElementById('out'); o.innerHTML = '<p class="muted">Loading…</p>';
+  var co = document.getElementById('co').value, test = document.getElementById('test').checked;
+  var r = await call('/results', {key:document.getElementById('key').value, company:co, test:test});
+  if (r.error) { o.innerHTML = '<p class="err">' + (r.error === 'key' ? 'Wrong password.' : 'Could not load results (' + esc(r.error) + ').') + '</p>'; return; }
+  var t = TITLES[co], h = (r.test ? '<div class="banner">Test votes only. These do not count.</div>' : '');
+  var tf = function(ms){ return new Date(ms).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', timeZone:'Africa/Lagos'}); };
+  if (!r.test) h += '<div class="kpis"><div class="kpi"><b>' + r.started + ' / ' + r.eligible + '</b>staff have voted</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.open) + '</b>opens</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.close) + '</b>closes</div></div>';
+  Object.keys(r.awards).forEach(function(k){
+    var a = r.awards[k];
+    h += '<div class="card"><h2>' + esc(t[k] || k) + '</h2><div class="muted" style="font-size:14px">' + a.ballots + ' ballot' + (a.ballots === 1 ? '' : 's') + '</div>' +
+      (a.ranking.length ? '<table><tr><th>#</th><th>Nominee</th><th class="n">Points</th><th class="n">1st</th><th class="n">2nd</th><th class="n">3rd</th></tr>' + a.ranking.map(function(x, i){ return '<tr class="' + (i === 0 ? 'win' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="n">' + x.points + '</td><td class="n">' + x.first + '</td><td class="n">' + x.second + '</td><td class="n">' + x.third + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">No votes yet.</p>') + '</div>';
+  });
+  o.innerHTML = h;
+};
+document.getElementById('rf').onsubmit = async function(e){
+  e.preventDefault(); var o = document.getElementById('rout');
+  var code = document.getElementById('rcode').value.replace(/^.*#/, '').trim();
+  var r = await call('/reset', {key:document.getElementById('key').value, company:document.getElementById('co').value, code:code});
+  o.innerHTML = r.ok ? '<p style="color:var(--c)">Done. They can reopen their link once to finish.</p>' : '<p class="err">' + ({key:'Enter the results password above first.', unknown:'That code isn’t on the list for this company.', not_started:'They haven’t started voting yet, so there is nothing to reset.'}[r.error] || 'Failed (' + esc(r.error) + ').') + '</p>';
+};
+</script>
+</body>
+</html>
