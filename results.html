@@ -35,7 +35,7 @@ tr.win td{color:var(--c);font-weight:700}
 <body><div class="wrap">
 <div class="eb">The After Dark Awards · 2026</div>
 <h1>Results</h1>
-<div class="muted">Rankings only. No voter names are stored. Points: top pick 3, second 2, third 1. Ties go to the person with more top picks.</div>
+<div class="muted">Rankings only. No voter names are stored. Picks from people who started but did not submit are included. Points: top pick 3, second 2, third 1. Ties go to the person with more top picks.</div>
 <form id="f">
 <select id="co"><option value="sciart">Sciart Finance</option><option value="cashvance">Cashvance</option></select>
 <input id="key" type="password" placeholder="Results password" autocomplete="current-password" required>
@@ -59,7 +59,7 @@ document.getElementById('f').onsubmit = async function(e){
   if (r.error) { o.innerHTML = '<p class="err">' + (r.error === 'key' ? 'Wrong password.' : 'Could not load results (' + esc(r.error) + ').') + '</p>'; return; }
   var t = TITLES[co], h = (r.test ? '<div class="banner">Test votes only. These do not count.</div>' : '');
   var tf = function(ms){ return new Date(ms).toLocaleString('en-GB', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', timeZone:'Africa/Lagos'}); };
-  if (!r.test) h += '<div class="kpis"><div class="kpi"><b>' + r.started + ' / ' + r.eligible + '</b>staff have voted</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.open) + '</b>opens</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.close) + '</b>closes</div></div>';
+  if (!r.test) h += '<div class="kpis"><div class="kpi"><b>' + r.submitted + ' / ' + r.eligible + '</b>staff have submitted</div><div class="kpi"><b>' + r.started + '</b>have started</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.open) + '</b>opens</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.close) + '</b>closes</div></div>';
   Object.keys(r.awards).forEach(function(k){
     var a = r.awards[k];
     h += '<div class="card"><h2>' + esc(t[k] || k) + '</h2><div class="muted" style="font-size:14px">' + a.ballots + ' ballot' + (a.ballots === 1 ? '' : 's') + '</div>' +
