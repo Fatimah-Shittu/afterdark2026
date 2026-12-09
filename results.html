@@ -9,6 +9,7 @@
 <style>
 :root{--c:#0AEBFF;--ink:#04050B;--text:#F3F6FA;--muted:#A9B4C8}
 *{box-sizing:border-box}
+html{background:#04050B}
 body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#0B1A30,var(--ink) 60%) fixed;color:var(--text);font-family:Hind,system-ui,sans-serif;padding:28px 18px 60px}
 .wrap{max-width:860px;margin:0 auto}
 h1{font-size:34px;margin:6px 0 4px}
@@ -29,6 +30,7 @@ th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 td.n,th.n{text-align:right}
 tr.win td{color:var(--c);font-weight:700}
 .err{color:#FF8A9A;margin-top:8px}
+.tie{background:#FFD08A;color:#1A1200;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;margin-top:10px}
 .banner{background:#FFD08A;color:#1A1200;border-radius:12px;padding:10px 14px;font-weight:700;margin-bottom:16px}
 </style>
 </head>
@@ -62,8 +64,13 @@ document.getElementById('f').onsubmit = async function(e){
   if (!r.test) h += '<div class="kpis"><div class="kpi"><b>' + r.submitted + ' / ' + r.eligible + '</b>staff have submitted</div><div class="kpi"><b>' + r.started + '</b>have started</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.open) + '</b>opens</div><div class="kpi"><b style="font-size:18px;padding-top:8px">' + tf(r.close) + '</b>closes</div></div>';
   Object.keys(r.awards).forEach(function(k){
     var a = r.awards[k];
-    h += '<div class="card"><h2>' + esc(t[k] || k) + '</h2><div class="muted" style="font-size:14px">' + a.ballots + ' ballot' + (a.ballots === 1 ? '' : 's') + '</div>' +
-      (a.ranking.length ? '<table><tr><th>#</th><th>Nominee</th><th class="n">Points</th><th class="n">1st</th><th class="n">2nd</th><th class="n">3rd</th></tr>' + a.ranking.map(function(x, i){ return '<tr class="' + (i === 0 ? 'win' : '') + '"><td>' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="n">' + x.points + '</td><td class="n">' + x.first + '</td><td class="n">' + x.second + '</td><td class="n">' + x.third + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">No votes yet.</p>') + '</div>';
+    var R = a.ranking, same = function(x, y){ return x.points === y.points && x.first === y.first && x.second === y.second; };
+    var pos = R.map(function(x, i){ var j = i; while (j > 0 && same(R[j - 1], x)) j--; return j + 1; });
+    var top = R.filter(function(x, i){ return pos[i] === 1; });
+    var tieNote = top.length > 1 ? '<div class="tie">Tie for first: ' + top.map(function(x){ return esc(x.name); }).join(' and ') + '. Same points, same number of 1st picks and same number of 2nd picks. EXCO to decide.</div>'
+      : (R.length > 1 && R[0].points === R[1].points ? '<div class="muted" style="font-size:13px;margin-top:6px">Level on points. Decided by more 1st picks' + (R[0].first === R[1].first ? ', then more 2nd picks' : '') + '.</div>' : '');
+    h += '<div class="card"><h2>' + esc(t[k] || k) + '</h2><div class="muted" style="font-size:14px">' + a.ballots + ' ballot' + (a.ballots === 1 ? '' : 's') + '</div>' + tieNote +
+      (R.length ? '<table><tr><th>#</th><th>Nominee</th><th class="n">Points</th><th class="n">1st</th><th class="n">2nd</th><th class="n">3rd</th></tr>' + R.map(function(x, i){ return '<tr class="' + (pos[i] === 1 ? 'win' : '') + '"><td>' + (pos.filter(function(p){ return p === pos[i]; }).length > 1 ? '=' : '') + pos[i] + '</td><td>' + esc(x.name) + '</td><td class="n">' + x.points + '</td><td class="n">' + x.first + '</td><td class="n">' + x.second + '</td><td class="n">' + x.third + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">No votes yet.</p>') + '</div>';
   });
   o.innerHTML = h;
 };
