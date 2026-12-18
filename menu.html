@@ -190,7 +190,7 @@ td input{padding:6px 8px;max-width:90px}
   <div class="wrap grid">
     <div class="card noprint" id="ad-init"></div>
     <div class="card noprint"><h2>Ordering windows</h2><p class="small mute" style="margin-top:0">Auto follows the clock. Use Open or Closed to override on the night if service runs early or late.</p><div id="ad-wins"></div>
-      <div class="row" style="margin-top:12px"><div style="max-width:200px"><label for="ad-lim-main">Mains per guest</label><input id="ad-lim-main" type="number" min="1" max="5"></div><div style="max-width:200px"><label for="ad-lim-dessert">Desserts per guest</label><input id="ad-lim-dessert" type="number" min="1" max="5"></div><div style="max-width:200px"><label for="ad-lim-app">Small chops orders per guest</label><input id="ad-lim-app" type="number" min="1" max="5"></div></div>
+      <div class="row" style="margin-top:12px"><div style="max-width:200px"><label for="ad-date">Event date (Auto opens only on this day)</label><input id="ad-date" type="date"></div><div style="max-width:200px"><label for="ad-lim-main">Mains per guest</label><input id="ad-lim-main" type="number" min="1" max="5"></div><div style="max-width:200px"><label for="ad-lim-dessert">Desserts per guest</label><input id="ad-lim-dessert" type="number" min="1" max="5"></div><div style="max-width:200px"><label for="ad-lim-app">Small chops orders per guest</label><input id="ad-lim-app" type="number" min="1" max="5"></div></div>
       <button id="ad-save" class="pri" style="margin-top:12px">Save windows and limits</button></div>
     <div class="card noprint"><h2>Stock</h2><p class="small mute" style="margin-top:0">Blank means no limit. Counts fall automatically as guests order. Vendors can also mark items sold out from their screen.</p><div class="scroll"><table><thead><tr><th>Vendor</th><th>Item</th><th>Left</th><th>Sold out</th><th></th></tr></thead><tbody id="ad-stock"></tbody></table></div></div>
     <div class="card noprint"><h2>Screens and QR codes</h2>
@@ -287,7 +287,8 @@ const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const DEFAULT_CONFIG = {
   win: Object.fromEntries(Object.entries(SERVICES).map(([k, s]) => [k, { from: s.from, to: s.to, mode: "auto" }])),
   limits: { app: 1, main: 1, dessert: 1 },
-  tables: 30
+  tables: 30,
+  date: "2026-12-19"   // Auto windows only open on this day (Lagos time). Blank = every day.
 };
 const DRINKS_PER_ORDER = 2;
 // Staff of both companies, from staff.html (used to suggest names as guests type)
@@ -395,7 +396,10 @@ let CONFIG = DEFAULT_CONFIG, STOCK = {};
 const cfg = () => ({ ...DEFAULT_CONFIG, ...CONFIG, win: { ...DEFAULT_CONFIG.win, ...(CONFIG.win || {}) }, limits: { ...DEFAULT_CONFIG.limits, ...(CONFIG.limits || {}) } });
 const mins = hhmm => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
-function isOpen(svc) { const w = cfg().win[svc]; if (w.mode === "open") return true; if (w.mode === "closed") return false; const n = nowMin(); return n >= mins(w.from) && n < mins(w.to); }
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const wrongDay = () => !!cfg().date && today() !== cfg().date;
+const dayName = () => { const [y, m, d] = cfg().date.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }); };
+function isOpen(svc) { const w = cfg().win[svc]; if (w.mode === "open") return true; if (w.mode === "closed") return false; if (wrongDay()) return false; const n = nowMin(); return n >= mins(w.from) && n < mins(w.to); }
 const fmtTime = hhmm => { const [h, m] = hhmm.split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
 const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? "just now" : m + " min ago"; };
 const ageMin = t => (Date.now() - t) / 60000;
@@ -449,7 +453,7 @@ function guest() {
     const svc = tab, w = cfg().win[svc];
     let h = `<div class="sec"><h2>${esc(SERVICES[svc].name)}</h2>`;
     if (!isOpen(svc)) {
-      h += `<div class="closed">${w.mode === "closed" ? "Ordering for this section is closed." : "Opens at " + fmtTime(w.from) + " and closes at " + fmtTime(w.to) + "."} You can browse the menu below.</div>`;
+      h += `<div class="closed">${w.mode === "closed" ? "Ordering for this section is closed." : (wrongDay() ? "Opens " + dayName() + " at " : "Opens at ") + fmtTime(w.from) + " and closes at " + fmtTime(w.to) + "."} You can browse the menu below.</div>`;
     }
     const b = blocked(svc);
     if (b && isOpen(svc)) h += `<div class="closed">${esc(b)}</div>`;
@@ -690,7 +694,7 @@ function admin() {
     $("ad-wins").innerHTML = Object.entries(SERVICES).map(([k, s]) => `<div class="win"><div><strong>${esc(s.name)}</strong><div class="small mute">${isOpen(k) ? "Open now" : "Closed now"}</div></div>
       <div><label for="w-${k}-f">From</label><input id="w-${k}-f" type="time" value="${c.win[k].from}"></div><div><label for="w-${k}-t">To</label><input id="w-${k}-t" type="time" value="${c.win[k].to}"></div>
       <div><label for="w-${k}-m">Mode</label><select id="w-${k}-m">${["auto", "open", "closed"].map(m => `<option value="${m}" ${c.win[k].mode === m ? "selected" : ""}>${m === "auto" ? "Auto (clock)" : m === "open" ? "Force open" : "Force closed"}</option>`).join("")}</select></div></div>`).join("");
-    $("ad-lim-main").value = c.limits.main; $("ad-lim-dessert").value = c.limits.dessert; $("ad-lim-app").value = c.limits.app; $("ad-tables").value = c.tables;
+    $("ad-lim-main").value = c.limits.main; $("ad-lim-dessert").value = c.limits.dessert; $("ad-lim-app").value = c.limits.app; $("ad-tables").value = c.tables; $("ad-date").value = c.date || "";
   }
   function renderStock() {
     const missing = ITEMS.filter(i => !STOCK[i.id]).length;
@@ -712,6 +716,7 @@ function admin() {
     Object.keys(SERVICES).forEach(k => c.win[k] = { from: $(`w-${k}-f`).value, to: $(`w-${k}-t`).value, mode: $(`w-${k}-m`).value });
     c.limits = { main: +$("ad-lim-main").value || 1, dessert: +$("ad-lim-dessert").value || 1, app: +$("ad-lim-app").value || 1 };
     c.tables = Math.min(200, Math.max(1, +$("ad-tables").value || 30));
+    c.date = $("ad-date").value;
     try { await DB.setConfig(c); toast("Saved"); } catch { toast("Could not save. Are you signed in as admin?"); }
   };
   const qr = (el, text) => { try { new QRCode(el, { text, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); } catch { el.textContent = text; } };
