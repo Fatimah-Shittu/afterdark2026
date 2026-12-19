@@ -413,6 +413,7 @@ function dialog(html, actions) {
 }
 const deviceId = (() => { try { let d = localStorage.getItem("ad26-dev"); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem("ad26-dev", d); } return d; } catch { return "nodev"; } })();
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const tname = t => String(t).toUpperCase() === "LEAD" ? "Leadership table" : "Table " + t;
 const itemLine = it => esc((it.qty > 1 ? it.qty + " × " : "") + it.name) + (it.detail ? ' <span class="mute">· ' + esc(it.detail) + "</span>" : "");
 const show = id => { document.querySelectorAll("section").forEach(s => s.classList.add("hide")); $(id).classList.remove("hide"); };
 
@@ -426,7 +427,7 @@ function guest() {
   let table = (P.get("t") || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 6);
   if (station) { $("g-where").textContent = VENDORS[station].name + " station"; $("g-tablepick").classList.remove("hide"); $("g-table").placeholder = "Leave blank to collect here"; }
   else if (pick || !table) { $("g-where").textContent = "Usher order"; $("g-tablepick").classList.remove("hide"); }
-  else $("g-where").textContent = "Table " + table;
+  else $("g-where").textContent = tname(table);
   const nameKey = "ad26-name";
   if (!pick) $("g-name").value = store.get(nameKey, "");
   $("g-names").innerHTML = STAFF.map(p => `<option value="${esc(p[0])}">`).join("");
@@ -546,7 +547,7 @@ function guest() {
     if (p.length) return toast(p[0]);
     const items = lines.map(l => { const i = ITEM[l.id]; return { id: i.id, v: i.v, svc: VENDORS[i.v].svc, name: i.name, qty: l.qty, detail: (l.opts || []).filter(Boolean).join(", ") }; });
     const vendors = [...new Set(items.map(i => i.v))];
-    const where = t ? "Table " + t : "Collect at " + VENDORS[station].name;
+    const where = t ? tname(t) : "Collect at " + VENDORS[station].name;
     dialog(`<h2 style="font-size:22px;margin-bottom:6px">Confirm your order</h2><p class="mute" style="margin-top:0">${esc(name)} · ${esc(where)}</p>` +
       vendors.map(v => `<p style="margin:12px 0 4px;font-weight:600">${esc(VENDORS[v].name)}</p><ul style="margin:0;padding-left:18px">${items.filter(i => i.v === v).map(i => `<li>${itemLine(i)}</li>`).join("")}</ul>`).join("") +
       ($("g-note").value.trim() ? `<p class="small" style="color:var(--amber)">Note: ${esc($("g-note").value.trim())}</p>` : ""),
@@ -564,7 +565,7 @@ function guest() {
       await DB.place(order, needs);
       if (!pick) store.set(nameKey, name);
       sel.app = { mode: null, picks: [] }; sel.main = null; sel.dessert = null; sel.drinks = {}; $("g-note").value = "";
-      dialog(`<h2 style="font-size:24px">Order sent</h2><p class="big" style="font-size:30px;margin:12px 0;color:var(--cy)">${esc(code)}</p><p class="mute">The vendors' waiters will bring it to ${esc(t ? "Table " + t : "you at the " + VENDORS[station].name + " station")}. You can see its progress at the bottom of this page.</p>`, [["Done", "pri"]]);
+      dialog(`<h2 style="font-size:24px">Order sent</h2><p class="big" style="font-size:30px;margin:12px 0;color:var(--cy)">${esc(code)}</p><p class="mute">The vendors' waiters will bring it to ${esc(t ? tname(t) : "you at the " + VENDORS[station].name + " station")}. You can see its progress at the bottom of this page.</p>`, [["Done", "pri"]]);
       if (pick) { $("g-name").value = ""; }
     } catch (err) { toast(err.message || "Could not send the order. Please try again."); }
     renderMenu();
@@ -602,7 +603,7 @@ function signIn(role, title, then, ms) {
     store.set(k, pin); if (role === "admin") store.set("ad26-key-staff", store.get("ad26-key-staff", "") || pin);
     go2(pin);
   };
-  $("l-go").onclick = go; $("l-pin").onkeydown = e => e.key === "Enter" && go();
+  $("l-go").onclick = go; $("l-pin").onkeydown = e => { if (e.key === "Enter") go(); };
 }
 
 /* =====================================================================
@@ -632,7 +633,7 @@ function vendor(v) {
     const list = view === "p" ? pend : done;
     $("vd-list").innerHTML = list.length ? list.map(o => {
       const a = ageMin(o.created), cls = o.st === "done" ? "d" : a > VERY_LATE_MIN ? "l" : a > LATE_MIN ? "w" : "";
-      return `<article class="tk ${cls}"><div class="row between"><div class="tno">${esc(o.table ? "Table " + o.table : "Collect")}</div><span class="pill ${cls === "l" ? "late" : cls === "w" ? "wait" : ""}">${ago(o.created)}</span></div>
+      return `<article class="tk ${cls}"><div class="row between"><div class="tno">${esc(o.table ? tname(o.table) : "Collect")}</div><span class="pill ${cls === "l" ? "late" : cls === "w" ? "wait" : ""}">${ago(o.created)}</span></div>
         <div><strong style="font-size:18px">${esc(o.name)}</strong> <span class="small mute">${esc(o.code)}</span></div>
         <ul>${o.my.map(i => `<li>${itemLine(i)}</li>`).join("")}</ul>${o.note ? `<div class="note">Note: ${esc(o.note)}</div>` : ""}
         ${o.st === "done" ? `<div class="row between"><span class="pill ok">Delivered ${o.doneAt[v] ? ago(o.doneAt[v]) : ""}</span><button class="ghost" data-undo="${o.id}">Undo</button></div>` : `<button class="pri" data-done="${o.id}">Mark delivered</button>`}</article>`;
@@ -667,11 +668,11 @@ function usher() {
     $("us-pend").textContent = waiting.length;
     $("us-vendors").innerHTML = Object.entries(VENDORS).map(([k, x]) => { const n = orders.filter(o => o.vendors.includes(k) && o.status[k] !== "done").length; return `<span class="pill ${n ? "wait" : "ok"}">${esc(x.name)}: ${n} waiting</span>`; }).join("");
     let list = orders.filter(o => f === "a" || (f === "p" ? pendOf(o).length : !pendOf(o).length));
-    if (q) list = list.filter(o => o.table.toLowerCase() === q.replace(/^table\s*/, "") || o.name.toLowerCase().includes(q) || o.code.toLowerCase().includes(q));
+    if (q) list = list.filter(o => (o.table.toLowerCase() === q.replace(/^table\s*/, "") || (o.table === "LEAD" && "leadership".startsWith(q))) || o.name.toLowerCase().includes(q) || o.code.toLowerCase().includes(q));
     list.sort((a, b) => a.created - b.created);
     $("us-list").innerHTML = list.length ? list.map(o => {
       const p = pendOf(o), a = ageMin(o.created), cls = !p.length ? "d" : a > VERY_LATE_MIN ? "l" : a > LATE_MIN ? "w" : "";
-      return `<article class="tk ${cls}"><div class="row between"><div class="tno">${esc(o.table ? "Table " + o.table : "Collect")}</div><span class="pill ${cls === "l" ? "late" : cls === "w" ? "wait" : ""}">${ago(o.created)}</span></div>
+      return `<article class="tk ${cls}"><div class="row between"><div class="tno">${esc(o.table ? tname(o.table) : "Collect")}</div><span class="pill ${cls === "l" ? "late" : cls === "w" ? "wait" : ""}">${ago(o.created)}</span></div>
         <div><strong style="font-size:18px">${esc(o.name)}</strong> <span class="small mute">${esc(o.code)}</span></div>
         ${o.vendors.map(v => `<div class="status-line small"><span><strong>${esc(VENDORS[v].name)}</strong><br>${o.items.filter(i => i.v === v).map(itemLine).join("<br>")}</span><span class="pill ${o.status[v] === "done" ? "ok" : "wait"}">${o.status[v] === "done" ? "Served" : "Waiting"}</span></div>`).join("")}
         ${o.note ? `<div class="note">Note: ${esc(o.note)}</div>` : ""}</article>`;
@@ -732,7 +733,7 @@ function admin() {
   $("ad-print").onclick = () => window.print();
   $("ad-csv").onclick = () => {
     const rows = [["Code", "Time", "Name", "Table", "Vendor", "Item", "Qty", "Choices", "Status", "Delivered at", "Note"]];
-    orders.slice().sort((a, b) => a.created - b.created).forEach(o => o.items.forEach(i => rows.push([o.code, new Date(o.created).toLocaleTimeString(), o.name, o.table || "Collect", VENDORS[i.v].name, i.name, i.qty, i.detail, o.status[i.v], o.doneAt[i.v] ? new Date(o.doneAt[i.v]).toLocaleTimeString() : "", o.note])));
+    orders.slice().sort((a, b) => a.created - b.created).forEach(o => o.items.forEach(i => rows.push([o.code, new Date(o.created).toLocaleTimeString(), o.name, o.table ? tname(o.table) : "Collect", VENDORS[i.v].name, i.name, i.qty, i.detail, o.status[i.v], o.doneAt[i.v] ? new Date(o.doneAt[i.v]).toLocaleTimeString() : "", o.note])));
     const csv = rows.map(r => r.map(x => '"' + String(x ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "after-dark-orders.csv"; a.click();
   };
