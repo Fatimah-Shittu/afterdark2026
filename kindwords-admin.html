@@ -107,6 +107,7 @@ function call(path, opt){
 function load(){
   $('err').textContent = 'Loading…';
   call('/list').then(function(j){
+    j.items.forEach(norm);
     items = j.items.sort(function(a,b){ return a.at < b.at ? 1 : -1; });
     $('err').textContent = ''; $('app').style.display = 'block'; render();
   }).catch(function(e){ $('err').textContent = e && e.error === 'key' ? 'Wrong password.' : 'Could not reach the saver. Check the worker is deployed.'; });
@@ -115,6 +116,7 @@ $('f').onsubmit = function(ev){ ev.preventDefault(); KEY = $('key').value; try {
 $('reload').onclick = load;
 ['fStatus','fPerson','showTest'].forEach(function(id){ $(id).onchange = render; });
 $('fText').oninput = render;
+function norm(i){ if (i && i.toCo && i.toCo.slice(-1) === '*'){ i.toCo = i.toCo.slice(0, -1); i.test = false; i.late = true; } return i; }
 function said(i){ return (i.lines || []).concat(i.text ? [i.text] : []).join(' '); }
 function words(i){ return (i.words || []).join(' · '); }
 function pool(){ return items.filter(function(i){ return $('showTest').checked || !i.test; }); }
@@ -144,12 +146,12 @@ function card(i){
   d.appendChild(h); if (words(i)) d.appendChild(el('div', 'stage', words(i))); if (said(i)) d.appendChild(el('div', 't', said(i)));
   if (i.stageText) d.appendChild(el('div', 'stage', 'On stage: ' + i.stageText));
   var a = el('div', 'a');
-  function btn(label, cls, body){ var b = el('button', cls, label); b.onclick = function(){ b.disabled = true; body.id = i.id; call('/mod', {method:'POST', body: JSON.stringify(body)}).then(function(j){ if (j.deleted){ items = items.filter(function(x){ return x.id !== i.id; }); } else Object.assign(i, j.item); render(); }).catch(function(){ b.disabled = false; alert('Could not save. Try again.'); }); }; a.appendChild(b); }
+  function btn(label, cls, body){ var b = el('button', cls, label); b.onclick = function(){ b.disabled = true; body.id = i.id; call('/mod', {method:'POST', body: JSON.stringify(body)}).then(function(j){ if (j.deleted){ items = items.filter(function(x){ return x.id !== i.id; }); } else Object.assign(i, norm(j.item)); render(); }).catch(function(){ b.disabled = false; alert('Could not save. Try again.'); }); }; a.appendChild(b); }
   if (i.status !== 'approved') btn('Approve', 'p', {status:'approved'});
   if (i.status !== 'hidden') btn('Hide', '', {status:'hidden'});
   if (i.status !== 'pending') btn('Back to pending', '', {status:'pending'});
   btn(i.star ? 'Unstar' : 'Star', '', {star: !i.star});
-  var ed = el('button', '', 'Edit stage text'); ed.onclick = function(){ var v = prompt('Text to show on stage (the original stays on record). Leave empty to use the original.', i.stageText || said(i)); if (v === null) return; call('/mod', {method:'POST', body: JSON.stringify({id:i.id, stageText: v.trim() === said(i) ? '' : v.trim()})}).then(function(j){ Object.assign(i, j.item); render(); }); }; a.appendChild(ed);
+  var ed = el('button', '', 'Edit stage text'); ed.onclick = function(){ var v = prompt('Text to show on stage (the original stays on record). Leave empty to use the original.', i.stageText || said(i)); if (v === null) return; call('/mod', {method:'POST', body: JSON.stringify({id:i.id, stageText: v.trim() === said(i) ? '' : v.trim()})}).then(function(j){ Object.assign(i, norm(j.item)); render(); }); }; a.appendChild(ed);
   if (i.test) btn('Delete test entry', '', {delete:true});
   d.appendChild(a); return d;
 }

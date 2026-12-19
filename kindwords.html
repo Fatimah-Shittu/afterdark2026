@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Kind Words · After Dark Hall of Fame</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap">
 <style>
 :root{--font:"Effra","Effra CC","Effra Std",Hind,"Segoe UI",Arial,sans-serif;--c:#0AEBFF;--pink:#FF3EA5;--mint:#7CFFC4;--ink:#04050B;--text:#F3F6FA;--muted:#A9B4C8;--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box}
@@ -139,7 +139,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.45}
   <div class="facts">
     <div><b>No limit</b><span>Send as many as you like</span></div>
     <div><b>Shy?</b><span>Stay anonymous</span></div>
-    <div><b>Closes</b><span id="closeTxt">Friday, 6pm</span></div>
+    <div><b>Last call</b><span id="closeTxt">Back open for a little longer</span></div>
   </div>
 
   <div id="closedNote" class="closed" style="display:none">Submissions are now closed. Thank you to everyone who spread some love. See you at After Dark.</div>
@@ -206,7 +206,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.45}
 <script>
 /* =================== CONFIG =================== */
 var API = 'https://afterdark-kindwords.fatimah-374.workers.dev/';   // the Kind Words saver (Cloudflare Worker)
-var CLOSES = '2026-12-18T18:00:00+01:00';                            // submissions close (Friday 6pm Lagos)
+var CLOSES = '2026-12-19T16:00:00+01:00';   // REOPENED: closes Saturday 4pm Lagos. Change this one line in GitHub to move it.
 var MAXLEN = 300;
 var STAFF = [["Akinbayo Atere", "TSFC"], ["Simisade Adebesin", "TSFC"], ["Fatimah Shittu", "TSFC"], ["Oluwatimileyin Badmus", "TSFC"], ["Kareemat Abaniwonda", "TSFC"], ["Favour Abolarin-Ademola", "TSFC"], ["Chisom Obi", "TSFC"], ["Abigail Adegbuyi", "TSFC"], ["Oluwafolaju Akinremi", "TSFC"], ["Adeniyi Adefioye", "TSFC"], ["Ifeyinwa Oleah", "TSFC"], ["Ayobami Musa", "TSFC"], ["Yewande Olorunsuyi", "TSFC"], ["Nana Armstrong", "TSFC"], ["Margaret Okwe", "TSFC"], ["Adetunji Adeuja", "TSFC"], ["Olayemi Inawole", "TSFC"], ["Anthonia Thomas", "TSFC"], ["Omololuwa Aina-Badejo", "TSFC"], ["Victor Ameh-Patrick", "TSFC"], ["Greg Uzoegbulam", "TSFC"], ["Adetutu Oduba", "TSFC"], ["Gabriel Osheku", "TSFC"], ["Busola Osineye", "TSFC"], ["Ifekam Ebunu", "TSFC"], ["Kayode Ojo", "TSFC"], ["Oluwabukola Paul", "TSFC"], ["Oluwatobi Iwaeni", "TSFC"], ["Kenneth Ogenyi", "TSFC"], ["Anita Ogbonna", "TSFC"], ["Boluwatife Olaniyi", "TSFC"], ["Chibueze Mgbafulu", "TSFC"], ["Adela Harry", "TSFC"], ["Fatimah Adedapo", "TSFC"], ["Mabel Ajomafuwe", "TSFC"], ["Fatai Olanrewaju", "TSFC"], ["Disemfon Akpan", "TSFC"], ["Adetoun Awoleye", "TSFC"], ["Chiedozie Ezenwa", "TSFC"], ["Motunrayo Adebanjo", "TSFC"], ["Temilayo Babatola", "TSFC"], ["Abdullahi Asunmoh", "TSFC"], ["Modupe Owodunni", "TSFC"], ["Aderayo Bode-Ayeni", "TSFC"], ["Chidera Emenike", "TSFC"], ["Ifeloluwa Okemakinde", "TSFC"], ["Boluwatife Oyebode", "TSFC"], ["Success Ugo", "TSFC"], ["Oluwadamilola Asefon", "TSFC"], ["Elvis Chibuike", "TSFC"], ["Boluwatife Adu", "TSFC"], ["Oluwatobiloba Bamidele-Nelly", "TSFC"], ["Shola Afolabi", "TSFC"], ["Christopher Asuquo", "CIL"], ["Toluwase Adeboyeku", "CIL"], ["Israel Olasupo", "CIL"], ["Elizabeth Obunwaka", "CIL"], ["Juliet Acha", "CIL"], ["Kolawole Ode", "CIL"], ["Damilola Ogunsanmi", "CIL"], ["Felix Ejakpomewhe", "CIL"], ["Tobi Malik", "CIL"], ["Olamilekan Olayinka", "CIL"], ["Mesoma Jekwunwoye", "CIL"], ["Njideka Mmadubuko", "CIL"], ["Mariam Amodu", "CIL"], ["Oluwadamilola Alo", "CIL"], ["Ifunanya Igbokwe", "CIL"], ["Ayomide Okelola", "CIL"], ["Oluwafifehanmi Lawal", "CIL"], ["Malachy Emebo", "CIL"], ["Adebola Adefila", "CIL"], ["Peter Olubosola", "CIL"]];
 /* ============================================== */
@@ -275,7 +275,9 @@ function show(id){
 function companyOf(n){ for (var i = 0; i < STAFF.length; i++) if (STAFF[i][0] === n) return STAFF[i][1]; return ''; }
 
 /* closed? */
-if (CLOSES && Date.now() > Date.parse(CLOSES) && !TEST){ $('closedNote').style.display = 'block'; $('introGo').style.display = 'none'; }
+if (CLOSES){ var cd = new Date(CLOSES); $('closeTxt').textContent = 'Closes ' + cd.toLocaleTimeString('en-GB', {hour:'numeric', minute:'2-digit', hour12:true, timeZone:'Africa/Lagos'}).replace(':00','').replace(' ','') + (cd.toDateString() === new Date().toDateString() ? ' today' : ', ' + cd.toLocaleDateString('en-GB', {weekday:'long', timeZone:'Africa/Lagos'})); }
+function isClosed(){ return !!CLOSES && Date.now() > Date.parse(CLOSES) && !TEST; }
+if (isClosed()){ $('closedNote').style.display = 'block'; $('introGo').style.display = 'none'; }
 
 /* restore this device's progress */
 try { var saved = JSON.parse(localStorage.getItem('afterdark-kindwords') || 'null');
@@ -336,7 +338,10 @@ $('sendBtn').onclick = function(){
   if (text && text.length < 3){ $('writeErr').textContent = 'Give them a little more than that.'; return; }
   if (text.length > MAXLEN){ $('writeErr').textContent = 'Please keep it within ' + MAXLEN + ' characters so it fits on the big screen.'; return; }
   var b = $('sendBtn'); b.disabled = true; b.textContent = 'Sending…'; $('writeErr').textContent = '';
-  var body = {to: to, toCo: companyOf(to), anon: anon, from: anon ? '' : me, words: words, lines: lines, text: text, test: TEST};
+  if (isClosed()){ $('writeErr').textContent = 'Submissions have closed. Thank you!'; return; }
+  // Reopened round: the saver's own closing date has passed, so entries go through its test lane.
+  // Real entries carry a * on the company code; the review page treats those as real, not tests.
+  var body = {to: to, toCo: companyOf(to) + (TEST ? '' : '*'), anon: anon, from: anon ? '' : me, words: words, lines: lines, text: text, test: true};
   var said = lines.concat(text ? [text] : []).join(' ');
   fetch(API, {method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(body)})
     .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw j; return j; }); })
